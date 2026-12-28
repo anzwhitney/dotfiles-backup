@@ -109,18 +109,30 @@ sed -nE "s/^set -g @plugin '([^']+)'.*/\1/p" "$REPO/home/.tmux.conf" | clone_plu
 while read -r f; do place "$f"; done <<< "$FILES"
 
 # --- YouCompleteMe --------------------------------------------------------------
-# C-family and Python always work; other languages are added if their toolchain is
-# already installed. To add one later, install its toolchain, delete the
-# ycm_core*.so file, and re-run.
+# Python always works; C-family is added here, and other languages if their
+# toolchain is installed. Each is installed separately, so one failure (e.g. an
+# outdated Go) doesn't block the rest, and a marker file records each success so
+# that re-runs only do what's missing.
 ycm=~/.vim/bundle/YouCompleteMe
-if [ "$YCM" = 1 ] && [ -d "$ycm" ] && ! ls "$ycm"/third_party/ycmd/ycm_core*.so >/dev/null 2>&1; then
-  completers=--clangd-completer
-  if command -v go >/dev/null; then completers="$completers --go-completer"; fi
-  if command -v npm >/dev/null; then completers="$completers --ts-completer"; fi
-  if java -version >/dev/null 2>&1; then completers="$completers --java-completer"; fi
+if [ "$YCM" = 1 ] && [ -d "$ycm" ]; then
   # Name the Brewfile's python: YouCompleteMe needs 3.12+, and python3 may be older
-  # shellcheck disable=SC2086 # split into separate flags
-  (cd "$ycm" && "$(brew --prefix python)/bin/python3" install.py $completers) || warn "YouCompleteMe build failed"
+  ycm_step() { # NAME [INSTALL_FLAG...]
+    local marker="$ycm/.installed-$1"
+    if [ -e "$marker" ]; then echo "ok:      YouCompleteMe $1"; return; fi
+    shift
+    if (cd "$ycm" && "$(brew --prefix python)/bin/python3" install.py "$@"); then
+      touch "$marker"
+    else
+      warn "YouCompleteMe: install.py $* failed"
+      return 1
+    fi
+  }
+  if ycm_step core; then
+    ycm_step clangd --skip-build --clangd-completer || true
+    if command -v go >/dev/null; then ycm_step go --skip-build --go-completer || true; fi
+    if command -v npm >/dev/null; then ycm_step ts --skip-build --ts-completer || true; fi
+    if java -version >/dev/null 2>&1; then ycm_step java --skip-build --java-completer || true; fi
+  fi
 fi
 
 # --- Hammerspoon ----------------------------------------------------------------
