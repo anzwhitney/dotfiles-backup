@@ -24,6 +24,9 @@ export HISTFILE=~/.bash_eternal_history
 # no need to keep duplicates in history
 export HISTCONTROL=erasedups
 
+# PATH extensions
+export PATH=$PATH:~/.local/bin
+
 # Set PATH, MANPATH, etc., for Homebrew.
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
