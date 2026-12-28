@@ -45,6 +45,24 @@ call glaive#Install()
 " Use vim-slime with tmux rather than screen
 let g:slime_target = "tmux"
 
+" Extend vim-tmux-navigator: at the left/right edge of both vim and tmux, focus
+" the neighbouring macOS Split View window (via Hammerspoon). Mapped on VimEnter
+" to override the plugin's own mappings, which load after this file.
+function! s:NavigateOrFocusWindow(dir, side, fallback)
+  if !empty($TMUX_PANE) && winnr() == winnr(a:dir)
+    call system('~/.local/bin/focus-window-at-edge ' . a:side . ' ' . shellescape($TMUX_PANE))
+    if v:shell_error == 0
+      return
+    endif
+  endif
+  execute a:fallback
+endfunction
+augroup split_view_navigation
+  autocmd!
+  autocmd VimEnter * nnoremap <silent> <c-h> :<C-U>call <SID>NavigateOrFocusWindow('h', 'left', 'TmuxNavigateLeft')<cr>
+  autocmd VimEnter * nnoremap <silent> <c-l> :<C-U>call <SID>NavigateOrFocusWindow('l', 'right', 'TmuxNavigateRight')<cr>
+augroup END
+
 " YCM options
 let g:ycm_enable_semantic_highlighting=1
 let g:ycm_add_preview_to_completeopt="popup"
