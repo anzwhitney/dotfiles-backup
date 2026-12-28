@@ -1,0 +1,12 @@
+#!/bin/sh
+# Usage: focus-window-at-edge left|right TMUX_PANE_ID
+# If the tmux pane is at that edge, focus the macOS Split View window beyond it.
+# Exits 0 only if a window was focused, so callers can fall back to select-pane.
+PATH="/opt/homebrew/bin:$PATH"
+case "$1" in
+  left)  dir=west ;;
+  right) dir=east ;;
+  *) exit 2 ;;
+esac
+[ "$(tmux display-message -p -t "$2" "#{pane_at_$1}")" = 1 ] || exit 1
+hs -q -t 2 -c "focusDir('$dir')" </dev/null 2>/dev/null | grep -qx true
